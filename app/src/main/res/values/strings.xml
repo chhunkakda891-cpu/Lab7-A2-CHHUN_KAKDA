@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kakda Expense Tracker</string>
+    <string name="app_title">Kakda tracker</string>
+    <string name="add_expense">Add Expense</string>
+    <string name="delete_expense">Delete Expense</string>
+    <string name="undo">Undo</string>
+    <string name="monthly_total">This Month\'s Total</string>
+    <string name="spending_by_category">Spending by Category</string>
+    <string name="recent_expenses">Recent Expenses</string>
+    <string name="empty_expenses">No expenses yet. Tap + to add your first expense.</string>
+    <string name="no_category_data">No category data</string>
+    <string name="category_food">Food</string>
+    <string name="category_gasoline">Gasoline</string>
+    <string name="category_sport">Sport</string>
+    <string name="category_lunch">Lunch</string>
+    <string name="category_education">Education</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="expense_deleted">Expense deleted</string>
+
+    <!-- Lab 5 new strings -->
+    <string name="expense_detail">Expense Detail</string>
+    <string name="add_edit_expense">Add / Edit Expense</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep Editing</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="discard_message">Your changes will not be saved.</string>
+    <string name="delete_confirm">Delete expense?</string>
+    <string name="delete_message">This action cannot be undone.</string>
+    <string name="expense_saved">Expense saved</string>
+    <string name="expense_not_found">Expense not found</string>
+    <string name="amount">Amount</string>
+    <string name="currency">Currency</string>
+    <string name="category">Category</string>
+    <string name="date">Date</string>
+    <string name="remark">Remark</string>
+    <string name="remark_optional">Remark (optional)</string>
+    <string name="amount_error">Enter an amount more than 0</string>
+    <string name="category_error">Choose a category</string>
+    <string name="remark_error">Use 60 characters or fewer</string>
+    <string name="filter_all">All</string>
+    <string name="total_khr">Total (KHR)</string>
+    <string name="back">Back</string>
+    <string name="pick_date">Pick date</string>
+</resources>

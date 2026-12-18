@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">កម្មវិធីកត់ត្រាចំណាយ Kakda</string>
+    <string name="app_title">កម្មវិធីកត់ត្រាចំណាយ Kakda</string>
+    <string name="add_expense">បន្ថែមការចំណាយ</string>
+    <string name="delete_expense">លុបការចំណាយ</string>
+    <string name="undo">មិនធ្វើវិញ</string>
+    <string name="monthly_total">ចំណាយសរុបក្នុងខែនេះ</string>
+    <string name="spending_by_category">ការចំណាយតាមប្រភេទ</string>
+    <string name="recent_expenses">ការចំណាយថ្មីៗ</string>
+    <string name="empty_expenses">មិនទាន់មានការចំណាយទេ។ ចុច + ដើម្បីបន្ថែមការចំណាយដំបូង។</string>
+    <string name="no_category_data">មិនមានទិន្នន័យតាមប្រភេទទេ</string>
+    <string name="category_food">អាហារ</string>
+    <string name="category_gasoline">សាំង</string>
+    <string name="category_sport">កីឡា</string>
+    <string name="category_lunch">អាហារថ្ងៃត្រង់</string>
+    <string name="category_education">ការអប់រំ</string>
+    <string name="category_entertainment">ការកម្សាន្ត</string>
+    <string name="expense_deleted">បានលុបការចំណាយ</string>
+
+    <!-- Lab 5 new strings -->
+    <string name="expense_detail">ព័ត៌មានលម្អិតការចំណាយ</string>
+    <string name="add_edit_expense">បន្ថែម / កែប្រែការចំណាយ</string>
+    <string name="save">រក្សាទុក</string>
+    <string name="edit">កែប្រែ</string>
+    <string name="delete">លុប</string>
+    <string name="cancel">បោះបង់</string>
+    <string name="discard">បោះបង់</string>
+    <string name="keep_editing">បន្តកែប្រែ</string>
+    <string name="discard_changes">បោះបង់ការកែប្រែ?</string>
+    <string name="discard_message">ការកែប្រែរបស់អ្នកនឹងមិនត្រូវបានរក្សាទុកទេ។</string>
+    <string name="delete_confirm">លុបការចំណាយ?</string>
+    <string name="delete_message">សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="expense_saved">បានរក្សាទុកការចំណាយ</string>
+    <string name="expense_not_found">រកមិនឃើញការចំណាយ</string>
+    <string name="amount">ចំនួនទឹកប្រាក់</string>
+    <string name="currency">រូបិយប័ណ្ណ</string>
+    <string name="category">ប្រភេទ</string>
+    <string name="date">កាលបរិច្ឆេទ</string>
+    <string name="remark">កំណត់សម្គាល់</string>
+    <string name="remark_optional">កំណត់សម្គាល់ (ស្រេចចិត្ត)</string>
+    <string name="amount_error">សូមបញ្ចូលចំនួនច្រើនជាង 0</string>
+    <string name="category_error">សូមជ្រើសរើសប្រភេទ</string>
+    <string name="remark_error">ប្រើ 60 តួអក្សរ ឬតិចជាងនេះ</string>
+    <string name="filter_all">ទាំងអស់</string>
+    <string name="total_khr">សរុប (គិតជារៀល)</string>
+    <string name="back">ត្រឡប់ក្រោយ</string>
+    <string name="pick_date">ជ្រើសរើសកាលបរិច្ឆេទ</string>
+</resources>
