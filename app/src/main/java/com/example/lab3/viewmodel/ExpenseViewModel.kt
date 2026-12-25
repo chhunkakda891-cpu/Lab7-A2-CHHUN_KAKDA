@@ -1,81 +1,65 @@
-
 package com.example.lab3.viewmodel
 
+import android.app.Application
 import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lab3.data.Expense
+import com.example.lab3.data.local.ExpenseDatabase
 import com.example.lab3.network.NetworkModule
 import com.example.lab3.repository.ExpenseRepository
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-data class DashboardUiState(
-    val isLoading: Boolean = true,
-    val errorMessage: String? = null
-)
+class ExpenseViewModel(application: Application) : AndroidViewModel(application) {
 
-class ExpenseViewModel : ViewModel() {
+    private val repository = ExpenseRepository(
+        NetworkModule.api,
+        ExpenseDatabase.get(application).expenseDao()
+    )
 
-    private val repository = ExpenseRepository(NetworkModule.api)
-
+    // A copy of what is in Room. Only the collector below changes it.
     val expenses = mutableStateListOf<Expense>()
 
-    private val _uiState = MutableStateFlow(DashboardUiState())
-    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    // One-time messages for the snackbar.
+    private val _loadErrors = Channel<String>(Channel.CONFLATED)
+    val loadErrors = _loadErrors.receiveAsFlow()
 
     init {
         viewModelScope.launch {
-            // Allow Network Inspector to attach.
-            delay(2000)
-            loadExpenses()
+            repository.expenses.collect { saved ->
+                expenses.clear()
+                expenses.addAll(saved)
+            }
         }
+        loadExpenses()
     }
 
-    // GET /expenses
+    // GET /expenses, then save in Room
     fun loadExpenses() {
         viewModelScope.launch {
-
-            _uiState.value = DashboardUiState(
-                isLoading = true,
-                errorMessage = null
-            )
-
-            Log.d("EXPENSE_API", "Starting GET /expenses")
-
+            _isLoading.value = true
             try {
-                val result = repository.getAll()
-
-                expenses.clear()
-                expenses.addAll(result)
-
-                Log.d(
-                    "EXPENSE_API",
-                    "GET /expenses successful: ${result.size} expenses"
-                )
-
-                _uiState.value = DashboardUiState(
-                    isLoading = false,
-                    errorMessage = null
-                )
-
+                repository.refresh()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-
                 Log.e("EXPENSE_API", "GET /expenses failed", e)
-
-                expenses.clear()
-
-                _uiState.value = DashboardUiState(
-                    isLoading = false,
-                    errorMessage = getErrorMessage(e)
-                )
+                _loadErrors.send("Load failed. ${getErrorMessage(e)}")
+            } finally {
+                _isLoading.value = false
             }
         }
     }
@@ -112,16 +96,6 @@ class ExpenseViewModel : ViewModel() {
                     repository.add(expense)
                 }
 
-                val index = expenses.indexOfFirst {
-                    it.id == expense.id
-                }
-
-                if (index >= 0) {
-                    expenses[index] = expense
-                } else {
-                    expenses.add(0, expense)
-                }
-
                 onComplete(true)
 
             } catch (e: Exception) {
@@ -148,8 +122,6 @@ class ExpenseViewModel : ViewModel() {
             try {
                 repository.delete(id)
 
-                expenses.removeAll { it.id == id }
-
                 onComplete(item)
 
             } catch (e: Exception) {
@@ -167,8 +139,6 @@ class ExpenseViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 repository.add(expense)
-
-                expenses.add(0, expense)
 
                 onComplete(true)
 

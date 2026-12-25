@@ -1,4 +1,3 @@
-
 package com.example.lab3
 
 import android.os.Bundle
@@ -6,12 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.example.lab3.data.settings.AppSettings
+import com.example.lab3.data.settings.ThemeMode
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -20,6 +24,7 @@ import com.example.lab3.nav.*
 import com.example.lab3.screens.*
 import com.example.lab3.ui.theme.Lab3Theme
 import com.example.lab3.viewmodel.ExpenseViewModel
+import com.example.lab3.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -28,8 +33,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            Lab3Theme {
-                AppRoot()
+            val settingsVm: SettingsViewModel = viewModel()
+            val settings by settingsVm.settings.collectAsState()
+
+            // Wait for the saved theme so the wrong one never flashes.
+            settings?.let { current ->
+                val dark = when (current.theme) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+
+                // Keep the status bar icons readable in the chosen theme.
+                val view = LocalView.current
+                SideEffect {
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
+
+                Lab3Theme(darkTheme = dark) {
+                    AppRoot(settingsVm, current)
+                }
             }
         }
     }
@@ -37,17 +63,37 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-fun AppRoot() {
+fun AppRoot(settingsVm: SettingsViewModel, latestSettings: AppSettings) {
+
+    // Navigation entries can keep old values, so give them a State to read.
+    val settings by rememberUpdatedState(latestSettings)
 
     val backStack = rememberNavBackStack(DashboardKey)
     val vm: ExpenseViewModel = viewModel()
-    val uiState by vm.uiState.collectAsState()
+    val isLoading by vm.isLoading.collectAsState()
 
     val snackbar = remember {
         SnackbarHostState()
     }
 
     val scope = rememberCoroutineScope()
+
+    // Export result
+    LaunchedEffect(Unit) {
+        settingsVm.messages.collect { snackbar.showSnackbar(it) }
+    }
+
+    // Show a short message each time a load fails.
+    LaunchedEffect(Unit) {
+        vm.loadErrors.collect { message ->
+            val result = snackbar.showSnackbar(
+                message = message,
+                actionLabel = "Retry",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) vm.loadExpenses()
+        }
+    }
 
     Scaffold(
         snackbarHost = {
@@ -103,50 +149,61 @@ fun AppRoot() {
                         // DASHBOARD
                         is DashboardKey -> NavEntry(key) {
 
-                            when {
-                                uiState.isLoading -> {
-                                    LoadingView()
-                                }
+                            Box(Modifier.fillMaxSize()) {
+                                DashboardScreen(
+                                    expenses = vm.expenses,
+                                    currency = settings.currency,
+                                    budgetUsd = settings.budgetUsd,
+                                    onSettingsClick = {
+                                        if (backStack.lastOrNull() != SettingsKey) backStack.add(SettingsKey)
+                                    },
 
-                                uiState.errorMessage != null -> {
-                                    ErrorView(
-                                        message = uiState.errorMessage.orEmpty(),
-                                        onRetry = vm::loadExpenses
-                                    )
-                                }
+                                    onExpenseClick = {
+                                        backStack.add(DetailKey(it))
+                                    },
 
-                                else -> {
-                                    DashboardScreen(
-                                        expenses = vm.expenses,
+                                    onAddClick = {
+                                        backStack.add(FormKey(null))
+                                    },
 
-                                        onExpenseClick = {
-                                            backStack.add(DetailKey(it))
-                                        },
+                                    onDeleteExpense = { id, done ->
+                                        vm.deleteExpense(id, done)
+                                    },
 
-                                        onAddClick = {
-                                            backStack.add(FormKey(null))
-                                        },
-
-                                        onDeleteExpense = { id, done ->
-                                            vm.deleteExpense(id, done)
-                                        },
-
-                                        onUndoDelete = { expense ->
-                                            vm.undoDelete(expense) { success ->
-                                                scope.launch {
-                                                    snackbar.showSnackbar(
-                                                        if (success) {
-                                                            "Expense restored"
-                                                        } else {
-                                                            "Could not undo delete"
-                                                        }
-                                                    )
-                                                }
+                                    onUndoDelete = { expense ->
+                                        vm.undoDelete(expense) { success ->
+                                            scope.launch {
+                                                snackbar.showSnackbar(
+                                                    if (success) {
+                                                        "Expense restored"
+                                                    } else {
+                                                        "Could not undo delete"
+                                                    }
+                                                )
                                             }
                                         }
+                                    }
+                                )
+
+                                // Saved expenses stay visible while loading.
+                                if (isLoading) {
+                                    LinearProgressIndicator(
+                                        Modifier.fillMaxWidth().align(Alignment.BottomCenter)
                                     )
                                 }
                             }
+                        }
+
+                        // SETTINGS
+                        is SettingsKey -> NavEntry(key) {
+                            SettingsScreen(
+                                settings = settings,
+                                onBack = { backStack.removeLastOrNull() },
+                                onCurrencyChange = settingsVm::setCurrency,
+                                onThemeChange = settingsVm::setTheme,
+                                onBudgetChange = settingsVm::setBudget,
+                                onExport = settingsVm::export
+                            )
                         }
 
                         // DETAIL
@@ -206,6 +263,7 @@ fun AppRoot() {
                             FormScreen(
                                 expenses = vm.expenses,
                                 expenseId = key.expenseId,
+                                defaultCurrency = settings.currency,
 
                                 onCancel = {
                                     backStack.removeLastOrNull()
@@ -246,63 +304,6 @@ fun AppRoot() {
                     }
                 }
             )
-        }
-    }
-}
-
-// LOADING VIEW
-@Composable
-private fun LoadingView() {
-
-    Box(
-        Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            CircularProgressIndicator()
-
-            Text("Loading your expenses…")
-        }
-    }
-}
-
-// ERROR VIEW
-@Composable
-private fun ErrorView(
-    message: String,
-    onRetry: () -> Unit
-) {
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            Text(
-                "Unable to load expenses",
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            Text(
-                message,
-                color = MaterialTheme.colorScheme.error
-            )
-
-            Button(onClick = onRetry) {
-                Text("Retry")
-            }
         }
     }
 }

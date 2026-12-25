@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,11 +22,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.lab3.R
+import com.example.lab3.data.Currency
 import com.example.lab3.data.Expense
 import com.example.lab3.nav.categoryLabel
 import com.example.lab3.ui.theme.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -33,6 +38,9 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     expenses: SnapshotStateList<Expense>,
+    currency: Currency,
+    budgetUsd: Double?,
+    onSettingsClick: () -> Unit,
     onExpenseClick: (String) -> Unit,
     onAddClick: () -> Unit,
     onDeleteExpense: (String, (Expense?) -> Unit) -> Unit,
@@ -41,12 +49,21 @@ fun DashboardScreen(
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val filtered = if (selectedCategory == null) expenses else expenses.filter { it.category == selectedCategory }
 
-    val targetTotal = filtered.sumOf { it.amountInKhr }.toFloat()
+    val thisMonth = YearMonth.now()
+    fun isThisMonth(expense: Expense) = YearMonth.from(
+        Instant.ofEpochMilli(expense.dateMillis).atZone(ZoneId.systemDefault())
+    ) == thisMonth
+
+    // The budget counts every expense this month, whatever the filter.
+    val monthSpentKhr = expenses.filter { isThisMonth(it) }.sumOf { it.amountInKhr }
+    val monthFiltered = filtered.filter { isThisMonth(it) }
+
+    val targetTotal = monthFiltered.sumOf { it.amountInKhr }.toFloat()
     val animatedTotal by animateFloatAsState(
         targetValue = targetTotal, animationSpec = tween(500), label = "total"
     )
 
-    val categoryTotals = filtered.groupBy { it.category }
+    val categoryTotals = monthFiltered.groupBy { it.category }
         .mapValues { entry -> entry.value.sumOf { it.amountInKhr } }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -92,8 +109,14 @@ fun DashboardScreen(
                 title = { Text(stringResource(R.string.app_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -116,13 +139,17 @@ fun DashboardScreen(
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.monthly_total), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(
-                            String.format(Locale.US, "%,.0f KHR", animatedTotal),
+                            formatMoney(animatedTotal.toDouble(), currency),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
+            }
+
+            item {
+                BudgetCard(budgetUsd, monthSpentKhr, currency)
             }
 
             item {
@@ -153,7 +180,7 @@ fun DashboardScreen(
                             categoryTotals.forEach { (category, total) ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(stringResource(categoryLabel(category)), style = MaterialTheme.typography.bodyMedium)
-                                    Text(String.format(Locale.US, "%,.0f KHR", total), fontWeight = FontWeight.Bold)
+                                    Text(formatMoney(total, currency), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

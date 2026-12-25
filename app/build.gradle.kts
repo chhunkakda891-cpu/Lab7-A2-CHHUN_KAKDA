@@ -5,6 +5,9 @@ plugins {
 
     // Serialization for Navigation 3 routes
     id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
+
+    // KSP generates the Room code
+    id("com.google.devtools.ksp") version "2.3.14"
 }
 
 android {
@@ -90,4 +93,12 @@ dependencies {
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+
+    // DataStore for settings
+    implementation("androidx.datastore:datastore-preferences:1.2.0")
+
+    // Room 3
+    implementation("androidx.room3:room3-runtime:3.0.3")
+    implementation("androidx.sqlite:sqlite-framework:2.7.1")
+    ksp("androidx.room3:room3-compiler:3.0.3")
 }

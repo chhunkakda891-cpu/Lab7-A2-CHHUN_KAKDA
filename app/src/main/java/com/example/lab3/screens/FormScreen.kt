@@ -46,6 +46,7 @@ data class FormUiState(
 fun FormScreen(
     expenses: SnapshotStateList<Expense>,
     expenseId: String?,
+    defaultCurrency: Currency,
     onCancel: () -> Unit,
     onSaveExpense: (Expense) -> Unit
 ) {
@@ -61,7 +62,7 @@ fun FormScreen(
     var formState by remember(expenseId) {
         mutableStateOf(FormUiState(
             amountText = editing?.amount?.toString() ?: "",
-            currency = editing?.currency ?: Currency.KHR,
+            currency = editing?.currency ?: defaultCurrency,
             category = editing?.category,
             dateMillis = editing?.dateMillis ?: System.currentTimeMillis(),
             remark = editing?.remark.orEmpty()

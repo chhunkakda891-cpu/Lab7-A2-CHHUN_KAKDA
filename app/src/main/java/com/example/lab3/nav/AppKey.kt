@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import com.example.lab3.R // Needed to access R.string
 
 @Serializable data object DashboardKey : NavKey
+@Serializable data object SettingsKey : NavKey
 @Serializable data class DetailKey(val expenseId: String) : NavKey
 @Serializable data class FormKey(val expenseId: String? = null) : NavKey
 
